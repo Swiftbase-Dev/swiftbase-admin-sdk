@@ -159,14 +159,27 @@ export const makeRequest = async (
   }
 
   try {
-    const response = await fetch(url, options);
+    let response = await fetch(url, options);
+    if (response.status === 401 && path !== "/oauth2/token" && !path.includes("/login")) {
+      const { reauthenticate } = await import("../auth/login");
+      const refreshed = await reauthenticate();
+      if (refreshed && app.accessToken?.value()) {
+        headers["Authorization"] = `Bearer ${app.accessToken.value()}`;
+        response = await fetch(url, options);
+      }
+    }
     if (!response.ok) {
       let message = "";
       try {
         const bodyText = await response.text();
         try {
           const parsed = JSON.parse(bodyText);
-          message = parsed.message || parsed.error || bodyText;
+          const raw =
+            parsed.message ||
+            parsed.error_description ||
+            (typeof parsed.error === "string" ? parsed.error : parsed.error?.message) ||
+            bodyText;
+          message = typeof raw === "string" ? raw : JSON.stringify(raw);
         } catch {
           message = bodyText;
         }

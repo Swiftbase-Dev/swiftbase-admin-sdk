@@ -1,5 +1,9 @@
 import { app, setAccessToken } from "../common/app";
 
+let storedServiceId: string | null = null;
+let storedSecretKey: string | null = null;
+let inFlightReauth: Promise<boolean> | null = null;
+
 /**
  * Login as a service
  *
@@ -9,6 +13,9 @@ import { app, setAccessToken } from "../common/app";
  * @returns {Promise<void>}
  */
 export const login = async (serviceId: string, secretKey: string): Promise<void> => {
+  storedServiceId = serviceId;
+  storedSecretKey = secretKey;
+
   // Use OAuth2 client_credentials grant
   const body = new URLSearchParams();
   body.append("grant_type", "client_credentials");
@@ -36,4 +43,25 @@ export const login = async (serviceId: string, secretKey: string): Promise<void>
 
   const expiresAt = expires_in ? Date.now() + (expires_in * 1000) : undefined;
   setAccessToken(access_token, expiresAt);
+};
+
+/**
+ * Re-authenticate using the last service credentials if available.
+ * Deduplicates concurrent calls so parallel 401s trigger only one token refresh.
+ */
+export const reauthenticate = async (): Promise<boolean> => {
+  if (!storedServiceId || !storedSecretKey) {
+    return false;
+  }
+  if (!inFlightReauth) {
+    const id = storedServiceId;
+    const secret = storedSecretKey;
+    inFlightReauth = login(id, secret)
+      .then(() => true)
+      .catch(() => false)
+      .finally(() => {
+        inFlightReauth = null;
+      });
+  }
+  return await inFlightReauth;
 };

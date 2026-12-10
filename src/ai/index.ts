@@ -78,8 +78,34 @@ export interface AIPromptRunResponse {
   };
 }
 
+export interface AIImageGenerationOptions {
+  model?: string;
+  prompt: string;
+  n?: number;
+  size?: "1024x1024" | "1024x1536" | "1536x1024" | "1024x1792" | "1792x1024" | "2048x2048" | "4096x4096" | string;
+  quality?: "low" | "medium" | "high" | "auto";
+  response_format?: "b64_json" | "url";
+  output_format?: "png" | "jpeg" | "webp";
+  bypass_guardrails?: boolean;
+  bypassGuardrails?: boolean;
+}
+
+export interface AIImageGenerationResponse {
+  created: number;
+  data: Array<{
+    b64_json?: string;
+    url?: string;
+    revised_prompt?: string;
+  }>;
+  usage?: {
+    input_tokens: number;
+    output_tokens: number;
+    total_tokens: number;
+  };
+}
+
 /**
- * AI Service interface for completions and prompts.
+ * AI Service interface for completions, image generation, and prompts.
  */
 export const ai = {
   chat: {
@@ -96,6 +122,21 @@ export const ai = {
           bypassGuardrails: options.bypassGuardrails ?? options.bypass_guardrails,
         });
       }
+    }
+  },
+  images: {
+    generate: async (options: AIImageGenerationOptions): Promise<AIImageGenerationResponse> => {
+      return await makeRequest(HTTPMethod.POST, "/api/ai/v1/images/generations", undefined, {
+        model: options.model || "gemini-nano-banana-2.1",
+        prompt: options.prompt,
+        n: options.n,
+        size: options.size,
+        quality: options.quality,
+        response_format: options.response_format,
+        output_format: options.output_format,
+        bypass_guardrails: options.bypass_guardrails ?? options.bypassGuardrails,
+        bypassGuardrails: options.bypassGuardrails ?? options.bypass_guardrails,
+      });
     }
   },
   prompts: {
