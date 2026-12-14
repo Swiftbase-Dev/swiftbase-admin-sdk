@@ -50,12 +50,12 @@ export const login = async (serviceId: string, secretKey: string): Promise<void>
  * Deduplicates concurrent calls so parallel 401s trigger only one token refresh.
  */
 export const reauthenticate = async (): Promise<boolean> => {
-  if (!storedServiceId || !storedSecretKey) {
+  const id = storedServiceId || app.serviceId;
+  const secret = storedSecretKey || app.serviceKey;
+  if (!id || !secret) {
     return false;
   }
   if (!inFlightReauth) {
-    const id = storedServiceId;
-    const secret = storedSecretKey;
     inFlightReauth = login(id, secret)
       .then(() => true)
       .catch(() => false)

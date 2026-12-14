@@ -110,6 +110,7 @@ export const makeRequest = async (
   path: string,
   params?: object | undefined,
   body?: object | undefined,
+  authTokenOverride?: string,
 ) => {
   // Check for valid access token if needed (some routes might be public)
   const headers: Record<string, string> = {
@@ -117,8 +118,10 @@ export const makeRequest = async (
     "Connection": "keep-alive",
   };
 
-  // Automatically get token if missing/expired
-  if (path !== "/oauth2/token" && !path.includes("/login")) {
+  // Automatically get token if missing/expired (unless an explicit auth override like an AI key is provided)
+  if (authTokenOverride) {
+    headers["Authorization"] = `Bearer ${authTokenOverride}`;
+  } else if (path !== "/oauth2/token" && !path.includes("/login")) {
     const { getAccessToken } = await import("../auth/getaccesstoken");
     const token = await getAccessToken();
     if (token) {
@@ -160,7 +163,12 @@ export const makeRequest = async (
 
   try {
     let response = await fetch(url, options);
-    if (response.status === 401 && path !== "/oauth2/token" && !path.includes("/login")) {
+    if (
+      response.status === 401 &&
+      !authTokenOverride &&
+      path !== "/oauth2/token" &&
+      !path.includes("/login")
+    ) {
       const { reauthenticate } = await import("../auth/login");
       const refreshed = await reauthenticate();
       if (refreshed && app.accessToken?.value()) {
@@ -198,10 +206,20 @@ export const makeRequest = async (
         throw new Error(errorMsg);
       }
     }
-    const data = await response.json();
+    if (response.status === 204 || response.headers?.get?.("content-length") === "0") {
+      return undefined;
+    }
+    let data: any;
+    if (typeof response.text === "function") {
+      const text = await response.text();
+      if (!text) return undefined;
+      data = JSON.parse(text);
+    } else {
+      data = await response.json();
+    }
     
     // Check if response is paginated (new REST format)
-    if (data.data !== undefined && data.meta !== undefined) {
+    if (data && typeof data === "object" && data.data !== undefined && data.meta !== undefined) {
       return new PaginatedResponse(data);
     } else {
       return data;

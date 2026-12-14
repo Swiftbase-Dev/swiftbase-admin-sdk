@@ -15,8 +15,12 @@ export default class Token {
 
   private decodeExpiration(token: string): number {
     try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      return payload.exp * 1000;
+      const part = token.split(".")[1];
+      if (!part) return 0;
+      const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+      const payload = JSON.parse(atob(padded));
+      return typeof payload.exp === "number" ? payload.exp * 1000 : 0;
     } catch (e) {
       // Return 0 if decoding fails to mark token as invalid/expired
       return 0;

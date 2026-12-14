@@ -1,3 +1,4 @@
+import { app } from "../common/app";
 import { makeRequest, HTTPMethod } from "../common/makerequest";
 
 export interface AIToolCall {
@@ -35,6 +36,7 @@ export interface AIChatCompletionOptions {
   max_tokens?: number;
   bypass_guardrails?: boolean;
   bypassGuardrails?: boolean;
+  apiKey?: string;
 }
 
 export interface AIChatCompletionResponse {
@@ -88,6 +90,7 @@ export interface AIImageGenerationOptions {
   output_format?: "png" | "jpeg" | "webp";
   bypass_guardrails?: boolean;
   bypassGuardrails?: boolean;
+  apiKey?: string;
 }
 
 export interface AIImageGenerationResponse {
@@ -111,7 +114,8 @@ export const ai = {
   chat: {
     completions: {
       create: async (options: AIChatCompletionOptions): Promise<AIChatCompletionResponse> => {
-        return await makeRequest(HTTPMethod.POST, "/api/ai/chat/completions", undefined, {
+        const key = options.apiKey || app.aiApiKey;
+        const body = {
           model: options.model || "gemini-3.5-flash",
           messages: options.messages,
           tools: options.tools,
@@ -120,13 +124,17 @@ export const ai = {
           max_tokens: options.max_tokens,
           bypass_guardrails: options.bypass_guardrails ?? options.bypassGuardrails,
           bypassGuardrails: options.bypassGuardrails ?? options.bypass_guardrails,
-        });
+        };
+        return key
+          ? await makeRequest(HTTPMethod.POST, "/api/ai/chat/completions", undefined, body, key)
+          : await makeRequest(HTTPMethod.POST, "/api/ai/chat/completions", undefined, body);
       }
     }
   },
   images: {
     generate: async (options: AIImageGenerationOptions): Promise<AIImageGenerationResponse> => {
-      return await makeRequest(HTTPMethod.POST, "/api/ai/v1/images/generations", undefined, {
+      const key = options.apiKey || app.aiApiKey;
+      const body = {
         model: options.model || "gemini-nano-banana-2.1",
         prompt: options.prompt,
         n: options.n,
@@ -136,12 +144,15 @@ export const ai = {
         output_format: options.output_format,
         bypass_guardrails: options.bypass_guardrails ?? options.bypassGuardrails,
         bypassGuardrails: options.bypassGuardrails ?? options.bypass_guardrails,
-      });
+      };
+      return key
+        ? await makeRequest(HTTPMethod.POST, "/api/ai/v1/images/generations", undefined, body, key)
+        : await makeRequest(HTTPMethod.POST, "/api/ai/v1/images/generations", undefined, body);
     }
   },
   prompts: {
     run: async (promptId: string, options?: AIPromptRunOptions): Promise<AIPromptRunResponse> => {
-      return await makeRequest(HTTPMethod.POST, `/api/ai/prompts/${promptId}/run`, undefined, {
+      return await makeRequest(HTTPMethod.POST, `/api/ai/prompts/${encodeURIComponent(promptId)}/run`, undefined, {
         parameters: options?.parameters || options?.inputs || {},
         inputs: options?.inputs || options?.parameters || {},
         model: options?.model,

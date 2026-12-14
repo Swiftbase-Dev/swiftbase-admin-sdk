@@ -6,8 +6,9 @@ import {
   createCustomScope,
   deleteCustomScope,
 } from "./identity/scopes";
+import type { CustomScope, ScopeCatalogResponse } from "./identity/scopes";
 import { login, verifyToken, verifyServiceToken, getAccessToken } from "./auth";
-import type { User } from "./auth";
+import type { User, VerifiedServiceToken, VerifyServiceTokenOptions } from "./auth";
 
 import {
   getRoles,
@@ -63,6 +64,23 @@ import {
 } from "./database";
 import { search } from "./database/search";
 import { stacks } from "./stacks";
+import type { StackManifest, StackServiceSpec, StackPlanResult } from "./stacks";
+import { cache } from "./cache";
+import type { CacheEntry, CacheStats, CacheGetResult } from "./cache";
+import { scheduler } from "./scheduler";
+import type { ScheduleInput } from "./scheduler";
+import { containers } from "./containers";
+import type { ContainerInput } from "./containers";
+import { domains } from "./domains";
+import type { DomainInput } from "./domains";
+import { integrations } from "./integrations";
+import type { IntegrationProvider } from "./integrations";
+import { gateways } from "./gateways";
+import type { GatewayInput, GatewayRouteInput } from "./gateways";
+import { monitoring } from "./monitoring";
+import type { UptimeCheckInput, StatusPageInput } from "./monitoring";
+import { analytics } from "./analytics";
+import { projects } from "./projects";
 import type {
   BatchQueryResult,
   DbClient,
@@ -89,11 +107,15 @@ import { Storage } from "./storage/storage";
 import type { StorageOptions, BucketInfo, S3Object, ListObjectsResult } from "./storage/storage";
 import { ai } from "./ai";
 import type {
+  AITool,
+  AIToolCall,
   AIChatMessage,
   AIChatCompletionOptions,
   AIChatCompletionResponse,
   AIPromptRunOptions,
   AIPromptRunResponse,
+  AIImageGenerationOptions,
+  AIImageGenerationResponse,
 } from "./ai";
 import { vault } from "./vault";
 import type {
@@ -129,6 +151,7 @@ export {
   deleteService,
   getUsers,
   createUser,
+  updateIdentityUser,
   deleteUser,
   assignRole,
   unassignRole,
@@ -162,9 +185,23 @@ export {
   ai,
   vault,
   search,
+  stacks,
+  cache,
+  scheduler,
+  containers,
+  domains,
+  integrations,
+  gateways,
+  monitoring,
+  analytics,
+  projects,
 };
 export type {
   User,
+  VerifiedServiceToken,
+  VerifyServiceTokenOptions,
+  CustomScope,
+  ScopeCatalogResponse,
   Role,
   RoleInput,
   RoleUpdateInput,
@@ -187,11 +224,15 @@ export type {
   BucketInfo,
   S3Object,
   ListObjectsResult,
+  AITool,
+  AIToolCall,
   AIChatMessage,
   AIChatCompletionOptions,
   AIChatCompletionResponse,
   AIPromptRunOptions,
   AIPromptRunResponse,
+  AIImageGenerationOptions,
+  AIImageGenerationResponse,
   BatchQueryResult,
   DbClient,
   DbInterface,
@@ -212,5 +253,18 @@ export type {
   MigrationPlan,
   MigrationResult,
   ExistingTableCatalog,
-  stacks,
+  StackManifest,
+  StackServiceSpec,
+  StackPlanResult,
+  CacheEntry,
+  CacheStats,
+  CacheGetResult,
+  ScheduleInput,
+  ContainerInput,
+  DomainInput,
+  IntegrationProvider,
+  GatewayInput,
+  GatewayRouteInput,
+  UptimeCheckInput,
+  StatusPageInput,
 };

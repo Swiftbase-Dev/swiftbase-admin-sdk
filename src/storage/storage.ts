@@ -1,5 +1,6 @@
 import { app } from "../common/app";
 import { getAccessToken } from "../auth/getaccesstoken";
+import { reauthenticate } from "../auth/login";
 import { signS3Request } from "./sigv4";
 
 export interface StorageOptions {
@@ -200,12 +201,39 @@ export class Storage {
     return headers;
   }
 
+  private async fetchWithAuthRetry(
+    method: string,
+    url: string,
+    body?: Uint8Array,
+    customHeaders: Record<string, string> = {}
+  ): Promise<Response> {
+    const headers = await this.getHeaders(method, url, body, customHeaders);
+    let response = await fetch(url, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: body as BodyInit } : {}),
+    });
+
+    if (response.status === 401 && !(this.accessKeyId && this.secretAccessKey)) {
+      const refreshed = await reauthenticate();
+      if (refreshed && app.accessToken?.value()) {
+        const retryHeaders = { ...headers, Authorization: `Bearer ${app.accessToken.value()}` };
+        response = await fetch(url, {
+          method,
+          headers: retryHeaders,
+          ...(body !== undefined ? { body: body as BodyInit } : {}),
+        });
+      }
+    }
+
+    return response;
+  }
+
   async listBuckets(): Promise<BucketInfo[]> {
     const method = "GET";
     const url = `${this.endpoint.replace(/\/$/, "")}/`;
 
-    const headers = await this.getHeaders(method, url);
-    const response = await fetch(url, { method, headers });
+    const response = await this.fetchWithAuthRetry(method, url);
     const text = await response.text();
     if (!response.ok) {
       throw new Error(parseErrorXml(text) || `Failed to list buckets: ${response.statusText}`);
@@ -223,8 +251,7 @@ export class Storage {
     const queryString = query.toString();
     const url = `${this.endpoint.replace(/\/$/, "")}/${this.bucket}${queryString ? "?" + queryString : ""}`;
 
-    const headers = await this.getHeaders(method, url);
-    const response = await fetch(url, { method, headers });
+    const response = await this.fetchWithAuthRetry(method, url);
     const text = await response.text();
     if (!response.ok) {
       throw new Error(parseErrorXml(text) || `Failed to list objects: ${response.statusText}`);
@@ -235,11 +262,9 @@ export class Storage {
   async getObject(key: string): Promise<Response> {
     const method = "GET";
     const cleanKey = key.startsWith("/") ? key : "/" + key;
-    const path = `/${this.bucket}${cleanKey}`;
     const url = `${this.endpoint.replace(/\/$/, "")}/${this.bucket}${cleanKey}`;
 
-    const headers = await this.getHeaders(method, url);
-    const response = await fetch(url, { method, headers });
+    const response = await this.fetchWithAuthRetry(method, url);
     if (!response.ok) {
       const text = await response.text();
       throw new Error(parseErrorXml(text) || `Failed to get object: ${response.statusText}`);
@@ -289,12 +314,7 @@ export class Storage {
       customHeaders["Content-Type"] = options.contentType;
     }
 
-    const headers = await this.getHeaders(method, url, bodyData, customHeaders);
-    const response = await fetch(url, {
-      method,
-      headers,
-      body: bodyData as BodyInit
-    });
+    const response = await this.fetchWithAuthRetry(method, url, bodyData, customHeaders);
     if (!response.ok) {
       const text = await response.text();
       throw new Error(parseErrorXml(text) || `Failed to put object: ${response.statusText}`);
@@ -306,8 +326,7 @@ export class Storage {
     const cleanKey = key.startsWith("/") ? key : "/" + key;
     const url = `${this.endpoint.replace(/\/$/, "")}/${this.bucket}${cleanKey}`;
 
-    const headers = await this.getHeaders(method, url);
-    const response = await fetch(url, { method, headers });
+    const response = await this.fetchWithAuthRetry(method, url);
     if (!response.ok) {
       const text = await response.text();
       throw new Error(parseErrorXml(text) || `Failed to delete object: ${response.statusText}`);

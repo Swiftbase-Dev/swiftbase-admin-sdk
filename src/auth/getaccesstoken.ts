@@ -1,10 +1,10 @@
 import { app, isLoggedIn } from "../common/app";
-import { login } from "./login";
+import { reauthenticate } from "./login";
 
 /**
  * Get a valid access token. 
  * If the current token is missing or expired, it will attempt to login again
- * using the stored serviceId and serviceKey.
+ * using the stored serviceId and serviceKey (deduplicated across concurrent calls).
  * 
  * @returns {Promise<string | null>} The access token
  */
@@ -13,9 +13,9 @@ export const getAccessToken = async (): Promise<string | null> => {
     return app.accessToken.value();
   }
 
-  // Attempt to login if credentials are available
+  // Attempt deduplicated login if credentials are available
   if (app.serviceId && app.serviceKey) {
-    await login(app.serviceId, app.serviceKey);
+    await reauthenticate();
     if (app.accessToken) {
       return app.accessToken.value();
     }

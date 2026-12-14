@@ -1,3 +1,4 @@
+import { app } from "../common/app";
 import { makeRequest, HTTPMethod } from "../common/makerequest";
 
 export interface CustomScope {
@@ -30,7 +31,8 @@ export function customScope(name: string): string {
  * Fetch built-in Swiftbase scopes and custom project scopes.
  */
 export async function getScopes(projectId?: string): Promise<ScopeCatalogResponse> {
-  return await makeRequest(HTTPMethod.GET, "/api/identity/scopes", { projectId });
+  const pid = projectId || app.projectId;
+  return await makeRequest(HTTPMethod.GET, "/api/identity/scopes", pid ? { projectId: pid } : undefined);
 }
 
 /**
@@ -41,8 +43,10 @@ export async function createCustomScope(input: {
   name: string;
   description?: string;
 }): Promise<CustomScope> {
+  const pid = input.projectId || app.projectId;
   return await makeRequest(HTTPMethod.POST, "/api/identity/scopes", undefined, {
     ...input,
+    ...(pid ? { projectId: pid } : {}),
     name: customScope(input.name)
   });
 }
@@ -51,5 +55,5 @@ export async function createCustomScope(input: {
  * Delete a project-scoped custom scope.
  */
 export async function deleteCustomScope(id: string): Promise<void> {
-  await makeRequest(HTTPMethod.DELETE, `/api/identity/scopes/${id}`);
+  await makeRequest(HTTPMethod.DELETE, `/api/identity/scopes/${encodeURIComponent(id)}`);
 }

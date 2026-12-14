@@ -6,12 +6,14 @@ interface SwiftbaseApp {
   accessToken: Token | null;
   serviceId?: string;
   serviceKey?: string;
+  aiApiKey?: string;
 }
 
 interface initializeSdkOptions {
   baseUrl?: string;
   serviceId?: string;
   serviceKey?: string;
+  aiApiKey?: string;
 }
 
 export const app: SwiftbaseApp = {
@@ -32,6 +34,9 @@ export const initializeSdk = (projectId: string, options?: initializeSdkOptions)
   }
   if (options?.serviceKey) {
     app.serviceKey = options.serviceKey;
+  }
+  if (options?.aiApiKey !== undefined) {
+    app.aiApiKey = options.aiApiKey || undefined;
   }
 };
 

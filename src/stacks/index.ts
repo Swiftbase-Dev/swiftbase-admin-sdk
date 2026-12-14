@@ -55,6 +55,6 @@ export const stacks = {
   },
 
   async down(stackId: string): Promise<{ success: boolean; removedContainers: number }> {
-    return makeRequest(HTTPMethod.POST, `/api/stacks/${stackId}/down`, undefined, {});
+    return makeRequest(HTTPMethod.POST, `/api/stacks/${encodeURIComponent(stackId)}/down`, undefined, {});
   },
 };

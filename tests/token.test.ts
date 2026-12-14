@@ -26,4 +26,17 @@ describe("Token", () => {
     const key = new Token("this is a test", "refresh");
     expect(key.isValid()).toBe(false);
   });
+
+  test("should decode base64url JWT payloads containing - and _ without padding", () => {
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const payload = JSON.stringify({ sub: "user?>>>", note: "~~??", exp: futureExp });
+    const base64url = Buffer.from(payload, "utf8")
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    expect(base64url).toMatch(/[-_]/);
+    const key = new Token(`eyJhbGciOiJIUzI1NiJ9.${base64url}.sig`, "access");
+    expect(key.isValid()).toBe(true);
+  });
 });
